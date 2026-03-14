@@ -1,0 +1,12 @@
+services:
+  node:
+    image: node:22-alpine
+    container_name: cmake-camera-capture-node-server
+    volumes:
+      - ./app:/app
+    ports:
+      # to receive webcam stream
+      - "3030:3030"
+      # html out
+      - "8080:8080"
+    command: node /app/server.js
