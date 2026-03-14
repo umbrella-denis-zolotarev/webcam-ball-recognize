@@ -1,11 +1,14 @@
 .PHONY: build clean node-up node-down node-logs
 
-build:
-	cmake -B build -S . && cmake --build build
+# cmake
+cmake-compile:
+	cmake -B cmake_compile -S cmake && cmake --build cmake_compile
+cmake-compile-clean:
+	rm -rf cmake_compile
+cmake-up:
+	cmake_compile/CameraCapture
 
-clean:
-	rm -rf build
-
+# node
 node-status:
 	docker compose -f node/docker-compose.yml ps
 node-up:
