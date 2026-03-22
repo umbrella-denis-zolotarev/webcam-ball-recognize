@@ -10,7 +10,29 @@
 static const int PORT = 3030;
 static const char* HOST = "127.0.0.1";
 
-bool sendFrame(int sock, const cv::Mat& frame) {
+int connectToImageReceiverSocket(const char* host, int port) {
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    if (sock < 0) {
+        std::cerr << "Error: could not create socket" << std::endl;
+        return -1;
+    }
+
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    inet_pton(AF_INET, host, &addr.sin_addr);
+
+    if (connect(sock, (sockaddr*)&addr, sizeof(addr)) < 0) {
+        std::cerr << "Error: could not connect to " << host << ":" << port << std::endl;
+        close(sock);
+        return -1;
+    }
+
+    std::cout << "Connected to " << host << ":" << port << std::endl;
+    return sock;
+}
+
+bool sendFrameToImageReceiver(int sock, const cv::Mat& frame) {
     std::vector<uchar> buf;
     std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, 80};
     cv::imencode(".jpg", frame, buf, params);
@@ -29,24 +51,8 @@ int main() {
         return 1;
     }
 
-    int sock = socket(AF_INET, SOCK_STREAM, 0);
-    if (sock < 0) {
-        std::cerr << "Error: could not create socket" << std::endl;
-        return 1;
-    }
-
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(PORT);
-    inet_pton(AF_INET, HOST, &addr.sin_addr);
-
-    if (connect(sock, (sockaddr*)&addr, sizeof(addr)) < 0) {
-        std::cerr << "Error: could not connect to " << HOST << ":" << PORT << std::endl;
-        close(sock);
-        return 1;
-    }
-
-    std::cout << "Connected to " << HOST << ":" << PORT << std::endl;
+    int sock = connectToImageReceiverSocket(HOST, PORT);
+    if (sock < 0) return 1;
 
     cv::Mat frame, gray, blurred;
 
@@ -81,7 +87,7 @@ int main() {
         //    std::cout << "Detected " << circles.size() << " ball(s)" << std::endl;
         //}
 
-        if (!sendFrame(sock, frame)) break;
+        if (!sendFrameToImageReceiver(sock, frame)) break;
     }
 
     close(sock);
