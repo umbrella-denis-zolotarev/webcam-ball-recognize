@@ -10,6 +10,17 @@
 static const int PORT = 3030;
 static const char* HOST = "127.0.0.1";
 
+bool sendFrame(int sock, const cv::Mat& frame) {
+    std::vector<uchar> buf;
+    std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, 80};
+    cv::imencode(".jpg", frame, buf, params);
+
+    uint32_t size = htonl(static_cast<uint32_t>(buf.size()));
+    if (send(sock, &size, sizeof(size), 0) < 0) return false;
+    if (send(sock, buf.data(), buf.size(), 0) < 0) return false;
+    return true;
+}
+
 int main() {
     cv::VideoCapture cap(0);
 
@@ -38,8 +49,6 @@ int main() {
     std::cout << "Connected to " << HOST << ":" << PORT << std::endl;
 
     cv::Mat frame, gray, blurred;
-    std::vector<uchar> buf;
-    std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, 80};
 
     while (true) {
         cap >> frame;
@@ -72,11 +81,7 @@ int main() {
         //    std::cout << "Detected " << circles.size() << " ball(s)" << std::endl;
         //}
 
-        cv::imencode(".jpg", frame, buf, params);
-
-        uint32_t size = htonl(static_cast<uint32_t>(buf.size()));
-        if (send(sock, &size, sizeof(size), 0) < 0) break;
-        if (send(sock, buf.data(), buf.size(), 0) < 0) break;
+        if (!sendFrame(sock, frame)) break;
     }
 
     close(sock);
