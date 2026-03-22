@@ -37,13 +37,40 @@ int main() {
 
     std::cout << "Connected to " << HOST << ":" << PORT << std::endl;
 
-    cv::Mat frame;
+    cv::Mat frame, gray, blurred;
     std::vector<uchar> buf;
     std::vector<int> params = {cv::IMWRITE_JPEG_QUALITY, 80};
 
     while (true) {
         cap >> frame;
         if (frame.empty()) break;
+
+        // Convert to grayscale and blur for circle detection
+        cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
+        cv::GaussianBlur(gray, blurred, cv::Size(9, 9), 2);
+
+        // Detect circles (balls) using Hough transform
+        std::vector<cv::Vec3f> circles;
+        cv::HoughCircles(blurred, circles, cv::HOUGH_GRADIENT, 1.2,
+                         blurred.rows / 8,  // min distance between centers
+                         100,               // Canny high threshold
+                         30,                // accumulator threshold
+                         10,                // min radius
+                         200);              // max radius
+
+        // Draw detected balls
+        for (const auto& c : circles) {
+            cv::Point center(cvRound(c[0]), cvRound(c[1]));
+            int radius = cvRound(c[2]);
+            cv::circle(frame, center, radius, cv::Scalar(0, 255, 0), 2);
+            cv::circle(frame, center, 3, cv::Scalar(0, 0, 255), -1);
+            cv::putText(frame, "Ball", cv::Point(center.x - 20, center.y - radius - 10),
+                        cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(0, 255, 0), 2);
+        }
+
+        //if (!circles.empty()) {
+        //    std::cout << "Detected " << circles.size() << " ball(s)" << std::endl;
+        //}
 
         cv::imencode(".jpg", frame, buf, params);
 
