@@ -7,8 +7,17 @@
 #include <unistd.h>
 #include <opencv2/opencv.hpp>
 
+static const int WEBCAM_DEVICE_ID = 0; // 0 - last connected
 static const int PORT = 3030;
 static const char* HOST = "127.0.0.1";
+
+cv::VideoCapture openWebCamera(int deviceId) {
+    cv::VideoCapture webCamStream(deviceId);
+    if (!webCamStream.isOpened()) {
+        std::cerr << "Error: could not open camera " << deviceId << std::endl;
+    }
+    return webCamStream;
+}
 
 int connectToImageReceiverSocket(const char* host, int port) {
     int sock = socket(AF_INET, SOCK_STREAM, 0);
@@ -44,12 +53,8 @@ bool sendFrameToImageReceiver(int sock, const cv::Mat& frame) {
 }
 
 int main() {
-    cv::VideoCapture cap(0);
-
-    if (!cap.isOpened()) {
-        std::cerr << "Error: could not open camera" << std::endl;
-        return 1;
-    }
+    cv::VideoCapture webCamStream = openWebCamera(WEBCAM_DEVICE_ID);
+    if (!webCamStream.isOpened()) return 1;
 
     int sock = connectToImageReceiverSocket(HOST, PORT);
     if (sock < 0) return 1;
@@ -57,7 +62,7 @@ int main() {
     cv::Mat frame, gray, blurred;
 
     while (true) {
-        cap >> frame;
+        webCamStream >> frame;
         if (frame.empty()) break;
 
         // Convert to grayscale and blur for circle detection
