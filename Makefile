@@ -20,3 +20,7 @@ node-stop:
 node-restart: node-stop node-up
 node-logs:
 	docker compose -f node/docker-compose.yml logs -f
+
+# all
+restart: cmake-compile-clean cmake-compile node-restart cmake-up
+restart-c: cmake-compile-clean cmake-compile cmake-up
